@@ -200,7 +200,7 @@ class APIClient {
   }
 }
 
-export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL;
-export const WS_BASE_URL: string = import.meta.env.VITE_WS_URL;
+export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+export const WS_BASE_URL: string = import.meta.env.VITE_WS_URL || `ws://${window.location.host}/api/v1/ws`;
 
 export const apiClient = new APIClient(API_BASE_URL);
