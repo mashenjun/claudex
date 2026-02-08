@@ -551,6 +551,10 @@ class SchedulerService(BaseDbService[ScheduledTask]):
                     custom_providers=user_settings.custom_providers,
                     gmail_oauth_client=user_settings.gmail_oauth_client,
                     gmail_oauth_tokens=user_settings.gmail_oauth_tokens,
+                    agent_backend=getattr(user_settings, "agent_backend", "claude") or "claude",
+                    spoonbot_provider=getattr(user_settings, "spoonbot_provider", None),
+                    spoonbot_model=getattr(user_settings, "spoonbot_model", None),
+                    spoonbot_api_key=getattr(user_settings, "spoonbot_api_key", None),
                 )
 
                 async with session_factory() as db:
@@ -609,6 +613,7 @@ class SchedulerService(BaseDbService[ScheduledTask]):
                     assistant_message_id=str(assistant_message.id),
                     thinking_mode="ultra",
                     attachments=None,
+                    agent_backend=getattr(user_settings, "agent_backend", "claude") or "claude",
                 )
 
                 async with session_factory() as db:

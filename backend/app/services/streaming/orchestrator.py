@@ -32,7 +32,7 @@ from app.utils.redis import redis_connection
 if TYPE_CHECKING:
     from celery import Task
 
-    from app.services.claude_agent import ClaudeAgentService
+    from app.services.streaming.agent_protocol import AgentServiceProtocol
 
 SessionFactoryType = Callable[[], Any]
 
@@ -44,7 +44,7 @@ class StreamContext:
     chat_id: str
     stream: AsyncIterator[StreamEvent]
     task: Task[Any, Any]
-    ai_service: ClaudeAgentService
+    ai_service: AgentServiceProtocol
     assistant_message_id: str | None
     sandbox_service: SandboxService | None
     chat: Chat
@@ -474,8 +474,10 @@ class StreamOrchestrator:
         attachments: list[dict[str, Any]] | None = None,
         is_custom_prompt: bool = False,
         is_queue_continuation: bool = False,
+        agent_backend: str = "claude",
     ) -> str:
         from app.services.claude_agent import ClaudeAgentService
+        from app.services.spoonbot_agent import SpoonBotAgentService
 
         chat = StreamOrchestrator.hydrate_chat(chat_data)
 
@@ -496,9 +498,17 @@ class StreamOrchestrator:
                 state="PROGRESS", meta={"status": "Starting AI processing"}
             )
 
-            async with ClaudeAgentService(
-                session_factory=session_factory
-            ) as ai_service:
+            ai_service_cm: ClaudeAgentService | SpoonBotAgentService
+            if agent_backend == "spoonbot":
+                ai_service_cm = SpoonBotAgentService(
+                    session_factory=session_factory
+                )
+            else:
+                ai_service_cm = ClaudeAgentService(
+                    session_factory=session_factory
+                )
+
+            async with ai_service_cm as ai_service:
                 session_callback = SessionUpdateCallback(
                     chat_id=chat_id,
                     assistant_message_id=assistant_message_id,
@@ -507,7 +517,11 @@ class StreamOrchestrator:
                     sandbox_id=str(chat.sandbox_id) if chat.sandbox_id else "",
                     user_id=str(chat.user_id),
                     model_id=model_id,
-                    context_usage_trigger=context_usage_trigger,
+                    context_usage_trigger=(
+                        context_usage_trigger
+                        if agent_backend != "spoonbot"
+                        else None
+                    ),
                 )
 
                 user = User(id=chat.user_id)
@@ -528,7 +542,12 @@ class StreamOrchestrator:
                 )
 
                 sandbox_id_str = str(chat.sandbox_id) if chat.sandbox_id else ""
-                if session_id and sandbox_id_str and context_usage_trigger:
+                if (
+                    session_id
+                    and sandbox_id_str
+                    and context_usage_trigger
+                    and agent_backend != "spoonbot"
+                ):
                     context_usage_trigger(
                         chat_id=chat_id,
                         session_id=session_id,
@@ -611,6 +630,10 @@ class StreamOrchestrator:
                     api_key=api_key,
                 )
 
+                agent_backend = getattr(
+                    user_settings, "agent_backend", "claude"
+                ) or "claude"
+
             sandbox_service = SandboxService(
                 provider=provider, session_factory=SessionFactory
             )
@@ -632,6 +655,7 @@ class StreamOrchestrator:
                     attachments=attachments,
                     is_custom_prompt=is_custom_prompt,
                     is_queue_continuation=is_queue_continuation,
+                    agent_backend=agent_backend,
                 )
             finally:
                 await sandbox_service.cleanup()

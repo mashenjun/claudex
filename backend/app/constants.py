@@ -38,6 +38,7 @@ DOCKER_AVAILABLE_PORTS: Final[list[int]] = [
     6080,
     8000,
     8080,
+    8686,
     8765,
     5173,
     4200,
@@ -54,6 +55,8 @@ VNC_WEBSOCKET_PORT: Final[int] = 6080
 OPENVSCODE_PORT: Final[int] = 8765
 CHROME_DEVTOOLS_PORT: Final[int] = 9222
 
+SPOONBOT_GATEWAY_PORT: Final[int] = 8686
+
 EXCLUDED_PREVIEW_PORTS: Final[set[int]] = {
     22,
     3456,
@@ -64,6 +67,7 @@ EXCLUDED_PREVIEW_PORTS: Final[set[int]] = {
     VNC_WEBSOCKET_PORT,
     OPENVSCODE_PORT,
     CHROME_DEVTOOLS_PORT,
+    SPOONBOT_GATEWAY_PORT,
 }
 
 SANDBOX_SYSTEM_VARIABLES: Final[list[str]] = [
@@ -225,3 +229,12 @@ STREAM_STATUS_CANCELLED: Final[str] = "cancelled"
 # File/directory types
 FILE_TYPE_FILE: Final[str] = "file"
 FILE_TYPE_DIRECTORY: Final[str] = "dir"
+
+
+def derive_gateway_api_key(sandbox_id: str, secret_key: str) -> str:
+    import hashlib
+    import hmac
+
+    return hmac.new(
+        secret_key.encode(), sandbox_id.encode(), hashlib.sha256
+    ).hexdigest()[:48]

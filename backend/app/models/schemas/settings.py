@@ -138,6 +138,10 @@ class UserSettingsBase(BaseModel):
     notification_sound_enabled: bool = True
     auto_compact_disabled: bool = False
     attribution_disabled: bool = False
+    agent_backend: Literal["claude", "spoonbot"] = "claude"
+    spoonbot_provider: str | None = None
+    spoonbot_model: str | None = None
+    spoonbot_api_key: str | None = None
 
     @field_validator(
         "custom_providers",

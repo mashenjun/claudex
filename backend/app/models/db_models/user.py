@@ -116,4 +116,10 @@ class UserSettings(Base):
         DateTime(timezone=True), nullable=True
     )
     gmail_email: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    agent_backend: Mapped[str] = mapped_column(
+        String(16), default="claude", server_default="claude", nullable=False
+    )
+    spoonbot_provider: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    spoonbot_model: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    spoonbot_api_key: Mapped[str | None] = mapped_column(EncryptedString, nullable=True)
     user = relationship("User", back_populates="settings")

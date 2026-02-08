@@ -24,6 +24,8 @@ from app.constants import (
     SANDBOX_IDE_CONFIG_DIR,
     SANDBOX_IDE_SETTINGS_PATH,
     SANDBOX_IDE_TOKEN_PATH,
+    SPOONBOT_GATEWAY_PORT,
+    derive_gateway_api_key,
 )
 from app.db.session import get_celery_session
 from app.models.db_models import Chat
@@ -761,6 +763,10 @@ class SandboxService:
         is_fork: bool = False,
         gmail_oauth_client: dict[str, Any] | None = None,
         gmail_oauth_tokens: dict[str, Any] | None = None,
+        agent_backend: str = "claude",
+        spoonbot_provider: str | None = None,
+        spoonbot_model: str | None = None,
+        spoonbot_api_key: str | None = None,
     ) -> None:
         tasks: list[Coroutine[None, None, None]] = [
             self._start_openvscode_server(sandbox_id),
@@ -817,6 +823,16 @@ class SandboxService:
                 )
             )
 
+        if agent_backend == "spoonbot":
+            tasks.append(
+                self._start_spoonbot_gateway(
+                    sandbox_id,
+                    spoonbot_provider=spoonbot_provider,
+                    spoonbot_model=spoonbot_model,
+                    spoonbot_api_key=spoonbot_api_key,
+                )
+            )
+
         async with asyncio.TaskGroup() as tg:
             for task in tasks:
                 tg.create_task(task)
@@ -862,6 +878,67 @@ class SandboxService:
             ):
                 return provider["auth_token"]
         return None
+
+    async def _start_spoonbot_gateway(
+        self,
+        sandbox_id: str,
+        spoonbot_provider: str | None = None,
+        spoonbot_model: str | None = None,
+        spoonbot_api_key: str | None = None,
+    ) -> None:
+        from app.core.config import get_settings as _get_settings
+
+        gateway_api_key = derive_gateway_api_key(
+            sandbox_id, _get_settings().SECRET_KEY
+        )
+
+        envs: dict[str, str] = {
+            "GATEWAY_API_KEY": gateway_api_key,
+            "GATEWAY_AUTH_REQUIRED": "true",
+            "SPOON_BOT_WORKSPACE_PATH": "/home/user",
+        }
+        if spoonbot_provider:
+            envs["SPOON_BOT_DEFAULT_PROVIDER"] = spoonbot_provider
+        if spoonbot_model:
+            envs["SPOON_BOT_DEFAULT_MODEL"] = spoonbot_model
+        if spoonbot_api_key:
+            envs["SPOON_BOT_API_KEY"] = spoonbot_api_key
+
+        env_str = " ".join(f"{k}={shlex.quote(v)}" for k, v in envs.items())
+
+        await self.execute_command(
+            sandbox_id,
+            (
+                f"{env_str} "
+                "uvicorn spoon_bot.gateway.server:create_app"
+                f" --factory --host 0.0.0.0 --port {SPOONBOT_GATEWAY_PORT}"
+                " >> /tmp/spoonbot-gateway.log 2>&1 &"
+            ),
+        )
+
+        await self._wait_for_spoonbot_ready(sandbox_id, timeout=30)
+
+    async def _wait_for_spoonbot_ready(
+        self, sandbox_id: str, timeout: int = 30
+    ) -> None:
+        import time
+
+        start = time.monotonic()
+        while time.monotonic() - start < timeout:
+            try:
+                result = await self.execute_command(
+                    sandbox_id,
+                    f"curl -sf http://localhost:{SPOONBOT_GATEWAY_PORT}/ready || exit 1",
+                )
+                if result is not None and result.exit_code == 0:
+                    return
+            except Exception:
+                pass
+            await asyncio.sleep(1.0)
+        raise RuntimeError(
+            "Spoon-bot Gateway failed to start within "
+            f"{timeout}s. Check /tmp/spoonbot-gateway.log"
+        )
 
     async def create_checkpoint(self, sandbox_id: str, message_id: str) -> str | None:
         self._validate_message_id(message_id)

@@ -41,7 +41,7 @@ import { PromptsSettingsTab } from '@/components/settings/tabs/PromptsSettingsTa
 import { PromptEditDialog } from '@/components/settings/dialogs/PromptEditDialog';
 import { MarketplaceSettingsTab } from '@/components/settings/tabs/MarketplaceSettingsTab';
 import { IntegrationsSettingsTab } from '@/components/settings/tabs/IntegrationsSettingsTab';
-import type { ApiFieldKey, CustomPrompt, CustomProvider, SandboxProviderType } from '@/types';
+import type { ApiFieldKey, CustomPrompt, CustomProvider, SandboxProviderType, AgentBackendType } from '@/types';
 import { useCrudForm } from '@/hooks/useCrudForm';
 import { useTaskManagement } from '@/hooks/useTaskManagement';
 import { useFileResourceManagement } from '@/hooks/useFileResourceManagement';
@@ -93,6 +93,10 @@ const createFallbackSettings = (): UserSettings => ({
   notification_sound_enabled: true,
   auto_compact_disabled: false,
   attribution_disabled: false,
+  agent_backend: 'claude',
+  spoonbot_provider: null,
+  spoonbot_model: null,
+  spoonbot_api_key: null,
   created_at: new Date().toISOString(),
   updated_at: new Date().toISOString(),
 });
@@ -104,7 +108,10 @@ const TAB_FIELDS: Record<TabKey, (keyof UserSettings)[]> = {
     'e2b_api_key',
     'modal_api_key',
     'timezone',
-    // Note: sandbox_provider, auto_compact_disabled, and attribution_disabled are
+    'spoonbot_provider',
+    'spoonbot_model',
+    'spoonbot_api_key',
+    // Note: sandbox_provider, agent_backend, auto_compact_disabled, and attribution_disabled are
     // excluded because they are auto-saved immediately and shouldn't trigger the
     // "unsaved changes" banner.
   ],
@@ -212,6 +219,10 @@ const SettingsPage: React.FC = () => {
         'notification_sound_enabled',
         'auto_compact_disabled',
         'attribution_disabled',
+        'agent_backend',
+        'spoonbot_provider',
+        'spoonbot_model',
+        'spoonbot_api_key',
       ];
 
       for (const field of fields) {
@@ -480,6 +491,14 @@ const SettingsPage: React.FC = () => {
     persistSettings((prev) => ({ ...prev, sandbox_provider: provider }));
   };
 
+  const handleAgentBackendChange = (backend: AgentBackendType) => {
+    persistSettings((prev) => ({ ...prev, agent_backend: backend }));
+  };
+
+  const handleSpoonbotFieldChange = (field: string, value: string) => {
+    handleInputChange(field as keyof UserSettings, value as UserSettings[keyof UserSettings]);
+  };
+
   const handleTimezoneChange = (timezone: string) => {
     handleInputChange('timezone', timezone);
   };
@@ -639,6 +658,8 @@ const SettingsPage: React.FC = () => {
                     onAttributionDisabledChange={handleAttributionDisabledChange}
                     onSandboxProviderChange={handleSandboxProviderChange}
                     onTimezoneChange={handleTimezoneChange}
+                    onAgentBackendChange={handleAgentBackendChange}
+                    onSpoonbotFieldChange={handleSpoonbotFieldChange}
                   />
                 </div>
               )}

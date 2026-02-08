@@ -4,6 +4,7 @@ import type {
   GeneralSecretFieldConfig,
   ApiFieldKey,
   SandboxProviderType,
+  AgentBackendType,
 } from '@/types';
 import { SecretInput } from '@/components/settings/inputs/SecretInput';
 
@@ -20,6 +21,8 @@ interface GeneralSettingsTabProps {
   onAttributionDisabledChange: (disabled: boolean) => void;
   onSandboxProviderChange: (provider: SandboxProviderType) => void;
   onTimezoneChange: (timezone: string) => void;
+  onAgentBackendChange: (backend: AgentBackendType) => void;
+  onSpoonbotFieldChange: (field: string, value: string) => void;
 }
 
 export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
@@ -35,6 +38,8 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
   onAttributionDisabledChange,
   onSandboxProviderChange,
   onTimezoneChange,
+  onAgentBackendChange,
+  onSpoonbotFieldChange,
 }) => (
   <div className="space-y-6">
     <div>
@@ -64,6 +69,90 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
             />
           </div>
         ))}
+      </div>
+    </div>
+
+    <div>
+      <h2 className="mb-4 text-sm font-medium text-text-primary dark:text-text-dark-primary">
+        Agent Backend
+      </h2>
+      <div className="space-y-4">
+        <div>
+          <p className="mb-2 text-xs text-text-tertiary dark:text-text-dark-tertiary">
+            Select the AI agent to use for chat. Spoon-bot supports multiple LLM providers.
+          </p>
+          <div className="flex gap-4">
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="radio"
+                name="agent_backend"
+                value="claude"
+                checked={(settings.agent_backend ?? 'claude') === 'claude'}
+                onChange={() => onAgentBackendChange('claude')}
+                className="border-border-light text-accent-primary focus:ring-accent-primary h-4 w-4 dark:border-border-dark"
+              />
+              <span className="text-sm text-text-primary dark:text-text-dark-primary">
+                Claude
+              </span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="radio"
+                name="agent_backend"
+                value="spoonbot"
+                checked={settings.agent_backend === 'spoonbot'}
+                onChange={() => onAgentBackendChange('spoonbot')}
+                className="border-border-light text-accent-primary focus:ring-accent-primary h-4 w-4 dark:border-border-dark"
+              />
+              <span className="text-sm text-text-primary dark:text-text-dark-primary">
+                Spoon-bot
+              </span>
+            </label>
+          </div>
+        </div>
+
+        {settings.agent_backend === 'spoonbot' && (
+          <div className="space-y-3 rounded-lg border border-border bg-surface-primary p-4 dark:border-border-dark dark:bg-surface-dark-primary">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-text-primary dark:text-text-dark-primary">
+                LLM Provider
+              </label>
+              <select
+                value={settings.spoonbot_provider ?? ''}
+                onChange={(e) => onSpoonbotFieldChange('spoonbot_provider', e.target.value)}
+                className="w-full rounded-md border border-border bg-surface-primary px-3 py-1.5 text-sm text-text-primary dark:border-border-dark dark:bg-surface-dark-primary dark:text-text-dark-primary"
+              >
+                <option value="">Select provider...</option>
+                <option value="anthropic">Anthropic</option>
+                <option value="openai">OpenAI</option>
+                <option value="deepseek">DeepSeek</option>
+                <option value="gemini">Gemini</option>
+                <option value="openrouter">OpenRouter</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-text-primary dark:text-text-dark-primary">
+                LLM API Key
+              </label>
+              <Input
+                type="password"
+                value={settings.spoonbot_api_key ?? ''}
+                onChange={(e) => onSpoonbotFieldChange('spoonbot_api_key', e.target.value)}
+                placeholder="Enter API key for the selected provider"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-text-primary dark:text-text-dark-primary">
+                Model Name
+              </label>
+              <Input
+                value={settings.spoonbot_model ?? ''}
+                onChange={(e) => onSpoonbotFieldChange('spoonbot_model', e.target.value)}
+                placeholder="e.g., claude-sonnet-4-5-20250929, gpt-4o"
+              />
+            </div>
+          </div>
+        )}
       </div>
     </div>
 

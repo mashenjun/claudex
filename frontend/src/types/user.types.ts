@@ -78,6 +78,8 @@ export type SandboxProviderType = 'docker' | 'e2b' | 'modal';
 
 export type ProviderType = 'anthropic' | 'openrouter' | 'openai' | 'custom';
 
+export type AgentBackendType = 'claude' | 'spoonbot';
+
 export interface CustomProviderModel {
   model_id: string;
   name: string;
@@ -113,6 +115,10 @@ export interface UserSettings {
   notification_sound_enabled?: boolean;
   auto_compact_disabled?: boolean;
   attribution_disabled?: boolean;
+  agent_backend?: AgentBackendType | null;
+  spoonbot_provider?: string | null;
+  spoonbot_model?: string | null;
+  spoonbot_api_key?: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -151,6 +151,10 @@ class ChatService(BaseDbService[Chat]):
             custom_providers=custom_providers,
             gmail_oauth_client=gmail_oauth_client,
             gmail_oauth_tokens=gmail_oauth_tokens,
+            agent_backend=getattr(user_settings, "agent_backend", "claude") or "claude",
+            spoonbot_provider=getattr(user_settings, "spoonbot_provider", None),
+            spoonbot_model=getattr(user_settings, "spoonbot_model", None),
+            spoonbot_api_key=getattr(user_settings, "spoonbot_api_key", None),
         )
 
         async with self.session_factory() as db:
