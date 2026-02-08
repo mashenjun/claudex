@@ -23,7 +23,7 @@ from app.services.user import UserService
 
 if TYPE_CHECKING:
     from app.models.types import JSONDict
-    from app.services.claude_agent import ClaudeAgentService
+    from app.services.streaming.agent_protocol import AgentServiceProtocol
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -46,7 +46,7 @@ class ContextUsageTracker:
 
     async def fetch_and_broadcast(
         self,
-        ai_service: ClaudeAgentService,
+        ai_service: AgentServiceProtocol,
         redis_client: Redis[str],
         session_factory: Any,
     ) -> dict[str, Any] | None:

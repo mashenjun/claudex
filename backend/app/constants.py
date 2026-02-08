@@ -38,6 +38,7 @@ DOCKER_AVAILABLE_PORTS: Final[list[int]] = [
     6080,
     8000,
     8080,
+    8686,
     8765,
     5173,
     4200,
@@ -53,6 +54,7 @@ VNC_PORT: Final[int] = 5900
 VNC_WEBSOCKET_PORT: Final[int] = 6080
 OPENVSCODE_PORT: Final[int] = 8765
 CHROME_DEVTOOLS_PORT: Final[int] = 9222
+SPOONBOT_GATEWAY_PORT: Final[int] = 8686
 
 EXCLUDED_PREVIEW_PORTS: Final[set[int]] = {
     22,
@@ -64,6 +66,7 @@ EXCLUDED_PREVIEW_PORTS: Final[set[int]] = {
     VNC_WEBSOCKET_PORT,
     OPENVSCODE_PORT,
     CHROME_DEVTOOLS_PORT,
+    SPOONBOT_GATEWAY_PORT,
 }
 
 SANDBOX_SYSTEM_VARIABLES: Final[list[str]] = [

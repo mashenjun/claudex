@@ -123,7 +123,8 @@ class ChatService(BaseDbService[Chat]):
         user_settings = cast(
             UserSettings, await self.user_service.get_user_settings(user.id)
         )
-        self._validate_api_keys(user_settings, chat_data.model_id)
+        if user_settings.agent_backend != "spoonbot":
+            self._validate_api_keys(user_settings, chat_data.model_id)
 
         sandbox_id = await self.sandbox_service.create_sandbox()
 
@@ -135,6 +136,10 @@ class ChatService(BaseDbService[Chat]):
         auto_compact_disabled = user_settings.auto_compact_disabled
         attribution_disabled = user_settings.attribution_disabled
         custom_providers = user_settings.custom_providers
+        agent_backend = user_settings.agent_backend
+        spoonbot_provider = user_settings.spoonbot_provider
+        spoonbot_api_key = user_settings.spoonbot_api_key
+        spoonbot_model = user_settings.spoonbot_model
         gmail_oauth_client = user_settings.gmail_oauth_client
         gmail_oauth_tokens = user_settings.gmail_oauth_tokens
 
@@ -149,6 +154,10 @@ class ChatService(BaseDbService[Chat]):
             auto_compact_disabled=auto_compact_disabled,
             attribution_disabled=attribution_disabled,
             custom_providers=custom_providers,
+            agent_backend=agent_backend,
+            spoonbot_provider=spoonbot_provider,
+            spoonbot_api_key=spoonbot_api_key,
+            spoonbot_model=spoonbot_model,
             gmail_oauth_client=gmail_oauth_client,
             gmail_oauth_tokens=gmail_oauth_tokens,
         )
@@ -388,7 +397,8 @@ class ChatService(BaseDbService[Chat]):
         await self._check_message_limit(current_user.id)
 
         user_settings = await self.user_service.get_user_settings(current_user.id)
-        self._validate_api_keys(user_settings, request.model_id)
+        if user_settings.agent_backend != "spoonbot":
+            self._validate_api_keys(user_settings, request.model_id)
 
         chat = await self.get_chat(request.chat_id, current_user)
 
@@ -430,7 +440,7 @@ class ChatService(BaseDbService[Chat]):
         # "Invalid signature in thinking block"
         # We strip these invalid thinking blocks while preserving the rest of the conversation context.
         session_id = chat.session_id
-        if session_id and chat.sandbox_id:
+        if user_settings.agent_backend != "spoonbot" and session_id and chat.sandbox_id:
             if await self._needs_session_cleaning(
                 chat.id, request.model_id, current_user.id
             ):
@@ -574,6 +584,10 @@ class ChatService(BaseDbService[Chat]):
                 await fork_sandbox_service.initialize_sandbox(
                     sandbox_id=new_sandbox_id,
                     custom_providers=user_settings.custom_providers,
+                    agent_backend=user_settings.agent_backend,
+                    spoonbot_provider=user_settings.spoonbot_provider,
+                    spoonbot_api_key=user_settings.spoonbot_api_key,
+                    spoonbot_model=user_settings.spoonbot_model,
                     is_fork=True,
                 )
 

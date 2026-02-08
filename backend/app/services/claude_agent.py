@@ -658,3 +658,6 @@ class ClaudeAgentService:
         except Exception as e:
             logger.error("Failed to get context token usage: %s", e)
             return None
+
+    def supports_context_usage(self) -> bool:
+        return True

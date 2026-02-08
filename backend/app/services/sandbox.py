@@ -24,6 +24,7 @@ from app.constants import (
     SANDBOX_IDE_CONFIG_DIR,
     SANDBOX_IDE_SETTINGS_PATH,
     SANDBOX_IDE_TOKEN_PATH,
+    SPOONBOT_GATEWAY_PORT,
 )
 from app.db.session import get_celery_session
 from app.models.db_models import Chat
@@ -47,6 +48,10 @@ from app.services.sandbox_providers.docker_provider import LocalDockerProvider
 from app.services.sandbox_providers.types import CommandResult
 from app.services.sandbox_providers.types import SandboxProviderType
 from app.services.skill import SkillService
+from app.services.spoonbot_gateway import (
+    build_spoonbot_gateway_api_key,
+    provider_api_key_env_name,
+)
 from app.utils.queue import drain_queue, put_with_overflow
 
 logger = logging.getLogger(__name__)
@@ -746,6 +751,63 @@ class SandboxService:
         await self.execute_command(sandbox_id, f"sudo chown -R user:user {gmail_dir}")
         await self.execute_command(sandbox_id, f"chmod 600 {gmail_dir}/*.json")
 
+    async def _is_spoonbot_ready(self, sandbox_id: str) -> bool:
+        check_cmd = (
+            f"curl -fsS http://127.0.0.1:{SPOONBOT_GATEWAY_PORT}/ready >/dev/null "
+            "2>&1 && echo READY || true"
+        )
+        result = await self.execute_command(sandbox_id, check_cmd)
+        return "READY" in result.stdout
+
+    async def _wait_for_spoonbot_ready(
+        self, sandbox_id: str, timeout_seconds: int = 30
+    ) -> None:
+        deadline = asyncio.get_running_loop().time() + timeout_seconds
+        while asyncio.get_running_loop().time() < deadline:
+            if await self._is_spoonbot_ready(sandbox_id):
+                return
+            await asyncio.sleep(1)
+        raise SandboxException("Spoon-bot Gateway failed to start")
+
+    async def _setup_spoonbot_gateway(
+        self,
+        sandbox_id: str,
+        provider: str,
+        api_key: str | None,
+        model: str | None,
+    ) -> None:
+        if await self._is_spoonbot_ready(sandbox_id):
+            return
+
+        gateway_api_key = build_spoonbot_gateway_api_key(sandbox_id)
+        provider_name = provider.lower().strip() if provider else "anthropic"
+        envs: dict[str, str] = {
+            "GATEWAY_API_KEY": gateway_api_key,
+            "GATEWAY_AUTH_REQUIRED": "true",
+            "SPOON_BOT_DEFAULT_PROVIDER": provider_name,
+            "SPOON_BOT_WORKSPACE_PATH": SANDBOX_HOME_DIR,
+        }
+
+        if model:
+            envs["SPOON_BOT_DEFAULT_MODEL"] = model
+        if api_key:
+            envs[provider_api_key_env_name(provider_name)] = api_key
+
+        start_cmd = (
+            "uvicorn spoon_bot.gateway.server:create_app --factory "
+            f"--host 0.0.0.0 --port {SPOONBOT_GATEWAY_PORT} "
+            ">> /tmp/spoonbot-gateway.log 2>&1"
+        )
+        await self.provider.execute_command(
+            sandbox_id,
+            start_cmd,
+            background=True,
+            envs=envs,
+            timeout=10,
+        )
+
+        await self._wait_for_spoonbot_ready(sandbox_id, timeout_seconds=30)
+
     async def initialize_sandbox(
         self,
         sandbox_id: str,
@@ -758,10 +820,15 @@ class SandboxService:
         auto_compact_disabled: bool = False,
         attribution_disabled: bool = False,
         custom_providers: list[CustomProviderDict] | None = None,
+        agent_backend: str = "claude",
+        spoonbot_provider: str = "anthropic",
+        spoonbot_api_key: str | None = None,
+        spoonbot_model: str | None = None,
         is_fork: bool = False,
         gmail_oauth_client: dict[str, Any] | None = None,
         gmail_oauth_tokens: dict[str, Any] | None = None,
     ) -> None:
+        is_spoonbot_backend = agent_backend == "spoonbot"
         tasks: list[Coroutine[None, None, None]] = [
             self._start_openvscode_server(sandbox_id),
         ]
@@ -769,28 +836,30 @@ class SandboxService:
         # Forks skip filesystem-based setup (env vars in .bashrc, config files, skills/commands/agents)
         # since these are preserved when cloning the container. Only processes need restarting.
         if not is_fork:
-            tasks.append(
-                self._setup_claude_config(
-                    sandbox_id, auto_compact_disabled, attribution_disabled
+            if not is_spoonbot_backend:
+                tasks.append(
+                    self._setup_claude_config(
+                        sandbox_id, auto_compact_disabled, attribution_disabled
+                    )
                 )
-            )
 
             if custom_env_vars:
                 tasks.append(self._add_env_vars_parallel(sandbox_id, custom_env_vars))
 
-            has_resources = (
-                custom_skills or custom_slash_commands or custom_agents
-            ) and user_id
-            if has_resources:
-                tasks.append(
-                    self._copy_all_resources_to_sandbox(
-                        sandbox_id,
-                        user_id,  # type: ignore[arg-type]
-                        custom_skills,
-                        custom_slash_commands,
-                        custom_agents,
+            if not is_spoonbot_backend:
+                has_resources = (
+                    custom_skills or custom_slash_commands or custom_agents
+                ) and user_id
+                if has_resources:
+                    tasks.append(
+                        self._copy_all_resources_to_sandbox(
+                            sandbox_id,
+                            user_id,  # type: ignore[arg-type]
+                            custom_skills,
+                            custom_slash_commands,
+                            custom_agents,
+                        )
                     )
-                )
 
             if github_token:
                 tasks.append(self._setup_github_token(sandbox_id, github_token))
@@ -808,12 +877,22 @@ class SandboxService:
 
         openrouter_api_key = self._get_openrouter_api_key(custom_providers)
         openai_enabled = self._has_openai_provider(custom_providers)
-        if openrouter_api_key or openai_enabled:
+        if (openrouter_api_key or openai_enabled) and not is_spoonbot_backend:
             tasks.append(
                 self._setup_anthropic_bridge(
                     sandbox_id,
                     openrouter_api_key=openrouter_api_key,
                     skip_secret=is_fork,
+                )
+            )
+
+        if is_spoonbot_backend:
+            tasks.append(
+                self._setup_spoonbot_gateway(
+                    sandbox_id=sandbox_id,
+                    provider=spoonbot_provider,
+                    api_key=spoonbot_api_key,
+                    model=spoonbot_model,
                 )
             )
 

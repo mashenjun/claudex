@@ -71,6 +71,14 @@ class UserSettings(Base):
     sandbox_provider: Mapped[str] = mapped_column(
         String(32), default="docker", server_default="docker", nullable=False
     )
+    agent_backend: Mapped[str] = mapped_column(
+        String(16), default="claude", server_default="claude", nullable=False
+    )
+    spoonbot_provider: Mapped[str] = mapped_column(
+        String(32), default="anthropic", server_default="anthropic", nullable=False
+    )
+    spoonbot_api_key: Mapped[str | None] = mapped_column(EncryptedString, nullable=True)
+    spoonbot_model: Mapped[str | None] = mapped_column(String(128), nullable=True)
     timezone: Mapped[str] = mapped_column(
         String(64), default="UTC", server_default="UTC", nullable=False
     )

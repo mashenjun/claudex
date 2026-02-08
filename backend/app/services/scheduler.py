@@ -524,16 +524,17 @@ class SchedulerService(BaseDbService[ScheduledTask]):
                         raise SchedulerException("Scheduled task missing model_id")
                     model_id = scheduled_task.model_id
 
-                    try:
-                        validate_model_api_keys(user_settings, model_id)
-                    except (ValueError, APIKeyValidationError) as e:
-                        self._mark_execution(
-                            execution, TaskExecutionStatus.FAILED, str(e)
-                        )
-                        self._finalize_task(scheduled_task, success=False)
-                        db.add_all([execution, scheduled_task])
-                        await db.commit()
-                        return {"error": str(e)}
+                    if user_settings.agent_backend != "spoonbot":
+                        try:
+                            validate_model_api_keys(user_settings, model_id)
+                        except (ValueError, APIKeyValidationError) as e:
+                            self._mark_execution(
+                                execution, TaskExecutionStatus.FAILED, str(e)
+                            )
+                            self._finalize_task(scheduled_task, success=False)
+                            db.add_all([execution, scheduled_task])
+                            await db.commit()
+                            return {"error": str(e)}
 
                 sandbox_service = self._create_sandbox(user_settings, session_factory)
                 sandbox_id = await sandbox_service.create_sandbox()
@@ -549,6 +550,10 @@ class SchedulerService(BaseDbService[ScheduledTask]):
                     auto_compact_disabled=user_settings.auto_compact_disabled,
                     attribution_disabled=user_settings.attribution_disabled,
                     custom_providers=user_settings.custom_providers,
+                    agent_backend=user_settings.agent_backend,
+                    spoonbot_provider=user_settings.spoonbot_provider,
+                    spoonbot_api_key=user_settings.spoonbot_api_key,
+                    spoonbot_model=user_settings.spoonbot_model,
                     gmail_oauth_client=user_settings.gmail_oauth_client,
                     gmail_oauth_tokens=user_settings.gmail_oauth_tokens,
                 )
@@ -604,6 +609,7 @@ class SchedulerService(BaseDbService[ScheduledTask]):
                     model_id=model_id,
                     sandbox_service=sandbox_service,
                     session_factory=session_factory,
+                    agent_backend=user_settings.agent_backend,
                     permission_mode="auto",
                     session_id=None,
                     assistant_message_id=str(assistant_message.id),

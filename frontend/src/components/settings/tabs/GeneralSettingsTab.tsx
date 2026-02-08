@@ -1,9 +1,11 @@
 import { Button, Input, Switch } from '@/components/ui';
 import type {
+  AgentBackendType,
   UserSettings,
   GeneralSecretFieldConfig,
   ApiFieldKey,
   SandboxProviderType,
+  SpoonbotProviderType,
 } from '@/types';
 import { SecretInput } from '@/components/settings/inputs/SecretInput';
 
@@ -19,6 +21,10 @@ interface GeneralSettingsTabProps {
   onAutoCompactDisabledChange: (disabled: boolean) => void;
   onAttributionDisabledChange: (disabled: boolean) => void;
   onSandboxProviderChange: (provider: SandboxProviderType) => void;
+  onAgentBackendChange: (backend: AgentBackendType) => void;
+  onSpoonbotProviderChange: (provider: SpoonbotProviderType) => void;
+  onSpoonbotApiKeyChange: (apiKey: string) => void;
+  onSpoonbotModelChange: (model: string) => void;
   onTimezoneChange: (timezone: string) => void;
 }
 
@@ -34,6 +40,10 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
   onAutoCompactDisabledChange,
   onAttributionDisabledChange,
   onSandboxProviderChange,
+  onAgentBackendChange,
+  onSpoonbotProviderChange,
+  onSpoonbotApiKeyChange,
+  onSpoonbotModelChange,
   onTimezoneChange,
 }) => (
   <div className="space-y-6">
@@ -124,6 +134,117 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
             </label>
           </div>
         </div>
+      </div>
+    </div>
+
+    <div>
+      <h2 className="mb-4 text-sm font-medium text-text-primary dark:text-text-dark-primary">
+        Agent Backend
+      </h2>
+      <div className="space-y-4">
+        <div>
+          <p className="mb-2 text-xs text-text-tertiary dark:text-text-dark-tertiary">
+            Choose which agent runtime handles chat turns.
+          </p>
+          <div className="flex gap-4">
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="radio"
+                name="agent_backend"
+                value="claude"
+                checked={settings.agent_backend === 'claude'}
+                onChange={() => onAgentBackendChange('claude')}
+                className="border-border-light text-accent-primary focus:ring-accent-primary h-4 w-4 dark:border-border-dark"
+              />
+              <span className="text-sm text-text-primary dark:text-text-dark-primary">Claude</span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="radio"
+                name="agent_backend"
+                value="spoonbot"
+                checked={settings.agent_backend === 'spoonbot'}
+                onChange={() => onAgentBackendChange('spoonbot')}
+                disabled={
+                  settings.sandbox_provider !== 'modal' ||
+                  !(settings.modal_api_key || savedSettings?.modal_api_key)
+                }
+                className="border-border-light text-accent-primary focus:ring-accent-primary h-4 w-4 disabled:cursor-not-allowed disabled:opacity-50 dark:border-border-dark"
+              />
+              <span
+                className={`text-sm ${
+                  settings.sandbox_provider === 'modal' &&
+                  (settings.modal_api_key || savedSettings?.modal_api_key)
+                    ? 'text-text-primary dark:text-text-dark-primary'
+                    : 'text-text-tertiary dark:text-text-dark-tertiary'
+                }`}
+              >
+                Spoon-bot
+              </span>
+            </label>
+          </div>
+          {settings.sandbox_provider !== 'modal' && (
+            <p className="mt-2 text-xs text-warning-600 dark:text-warning-500">
+              Spoon-bot requires the Modal sandbox provider for MVP.
+            </p>
+          )}
+        </div>
+
+        {settings.agent_backend === 'spoonbot' && (
+          <div className="space-y-4 rounded-lg border border-border p-4 dark:border-border-dark">
+            <div>
+              <h3 className="text-sm font-medium text-text-primary dark:text-text-dark-primary">
+                Spoon-bot Provider
+              </h3>
+              <p className="mt-0.5 text-xs text-text-tertiary dark:text-text-dark-tertiary">
+                Default LLM provider for spoon-bot Gateway.
+              </p>
+              <select
+                value={settings.spoonbot_provider}
+                onChange={(event) =>
+                  onSpoonbotProviderChange(event.target.value as SpoonbotProviderType)
+                }
+                className="mt-2 w-full rounded-md border border-border bg-surface-primary px-3 py-2 text-sm text-text-primary dark:border-border-dark dark:bg-surface-dark-primary dark:text-text-dark-primary"
+              >
+                <option value="anthropic">Anthropic</option>
+                <option value="openai">OpenAI</option>
+                <option value="deepseek">DeepSeek</option>
+                <option value="gemini">Gemini</option>
+                <option value="openrouter">OpenRouter</option>
+              </select>
+            </div>
+
+            <div>
+              <h3 className="text-sm font-medium text-text-primary dark:text-text-dark-primary">
+                Spoon-bot API Key
+              </h3>
+              <p className="mt-0.5 text-xs text-text-tertiary dark:text-text-dark-tertiary">
+                API key for the selected spoon-bot provider.
+              </p>
+              <SecretInput
+                value={settings.spoonbot_api_key ?? ''}
+                placeholder="Enter provider API key"
+                isVisible={revealedFields.spoonbot_api_key}
+                onChange={onSpoonbotApiKeyChange}
+                onToggleVisibility={() => onToggleVisibility('spoonbot_api_key')}
+              />
+            </div>
+
+            <div>
+              <h3 className="text-sm font-medium text-text-primary dark:text-text-dark-primary">
+                Spoon-bot Model
+              </h3>
+              <p className="mt-0.5 text-xs text-text-tertiary dark:text-text-dark-tertiary">
+                Optional default model passed to spoon-bot Gateway.
+              </p>
+              <Input
+                value={settings.spoonbot_model ?? ''}
+                onChange={(event) => onSpoonbotModelChange(event.target.value)}
+                placeholder="e.g. claude-sonnet-4-5"
+              />
+            </div>
+          </div>
+        )}
       </div>
     </div>
 

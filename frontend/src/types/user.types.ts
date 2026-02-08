@@ -75,6 +75,13 @@ export interface CustomPrompt {
 }
 
 export type SandboxProviderType = 'docker' | 'e2b' | 'modal';
+export type AgentBackendType = 'claude' | 'spoonbot';
+export type SpoonbotProviderType =
+  | 'anthropic'
+  | 'openai'
+  | 'deepseek'
+  | 'gemini'
+  | 'openrouter';
 
 export type ProviderType = 'anthropic' | 'openrouter' | 'openai' | 'custom';
 
@@ -101,6 +108,10 @@ export interface UserSettings {
   e2b_api_key: string | null;
   modal_api_key: string | null;
   sandbox_provider: SandboxProviderType | null;
+  agent_backend: AgentBackendType;
+  spoonbot_provider: SpoonbotProviderType;
+  spoonbot_api_key: string | null;
+  spoonbot_model: string | null;
   timezone: string;
   custom_instructions: string | null;
   custom_providers: CustomProvider[] | null;

@@ -10,7 +10,7 @@ from app.constants import REDIS_KEY_CHAT_REVOKED
 from app.core.config import get_settings
 
 if TYPE_CHECKING:
-    from app.services.claude_agent import ClaudeAgentService
+    from app.services.streaming.agent_protocol import AgentServiceProtocol
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -48,7 +48,7 @@ class CancellationHandler:
                 return
             await asyncio.sleep(settings.REVOCATION_POLL_INTERVAL_SECONDS)
 
-    async def cancel_stream(self, ai_service: ClaudeAgentService) -> None:
+    async def cancel_stream(self, ai_service: AgentServiceProtocol) -> None:
         if self.cancel_requested:
             return
 
@@ -61,7 +61,7 @@ class CancellationHandler:
     def create_monitor_task(
         self,
         main_task: asyncio.Task[None] | None,
-        ai_service: ClaudeAgentService,
+        ai_service: AgentServiceProtocol,
     ) -> asyncio.Task[None] | None:
         if not self._redis:
             return None
@@ -71,7 +71,7 @@ class CancellationHandler:
     async def _monitor_revocation(
         self,
         main_task: asyncio.Task[None] | None,
-        ai_service: ClaudeAgentService,
+        ai_service: AgentServiceProtocol,
     ) -> None:
         try:
             await self.wait_for_revocation()

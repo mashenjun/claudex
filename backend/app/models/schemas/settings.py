@@ -125,6 +125,16 @@ class UserSettingsBase(BaseModel):
     e2b_api_key: str | None = None
     modal_api_key: str | None = None
     sandbox_provider: Literal["docker", "e2b", "modal"] = "docker"
+    agent_backend: Literal["claude", "spoonbot"] = "claude"
+    spoonbot_provider: Literal[
+        "anthropic",
+        "openai",
+        "deepseek",
+        "gemini",
+        "openrouter",
+    ] = "anthropic"
+    spoonbot_api_key: str | None = None
+    spoonbot_model: str | None = Field(default=None, max_length=128)
     timezone: str = Field(default="UTC", max_length=64)
     custom_instructions: str | None = Field(default=None, max_length=1500)
     custom_providers: list[CustomProvider] | None = None

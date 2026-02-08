@@ -24,6 +24,8 @@ class TestGetSettings:
         assert "custom_agents" in data
         assert "custom_skills" in data
         assert "custom_slash_commands" in data
+        assert "agent_backend" in data
+        assert "spoonbot_provider" in data
 
     async def test_get_settings_unauthorized(
         self,
@@ -52,6 +54,15 @@ class TestUpdateSettings:
                     "github_personal_access_token": "test_token_123",
                 },
                 "custom_instructions",
+            ),
+            (
+                {
+                    "agent_backend": "spoonbot",
+                    "spoonbot_provider": "openai",
+                    "spoonbot_api_key": "spoon_test_key",
+                    "spoonbot_model": "gpt-5",
+                },
+                "agent_backend",
             ),
         ],
     )

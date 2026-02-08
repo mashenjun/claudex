@@ -41,7 +41,14 @@ import { PromptsSettingsTab } from '@/components/settings/tabs/PromptsSettingsTa
 import { PromptEditDialog } from '@/components/settings/dialogs/PromptEditDialog';
 import { MarketplaceSettingsTab } from '@/components/settings/tabs/MarketplaceSettingsTab';
 import { IntegrationsSettingsTab } from '@/components/settings/tabs/IntegrationsSettingsTab';
-import type { ApiFieldKey, CustomPrompt, CustomProvider, SandboxProviderType } from '@/types';
+import type {
+  AgentBackendType,
+  ApiFieldKey,
+  CustomPrompt,
+  CustomProvider,
+  SandboxProviderType,
+  SpoonbotProviderType,
+} from '@/types';
 import { useCrudForm } from '@/hooks/useCrudForm';
 import { useTaskManagement } from '@/hooks/useTaskManagement';
 import { useFileResourceManagement } from '@/hooks/useFileResourceManagement';
@@ -81,6 +88,10 @@ const createFallbackSettings = (): UserSettings => ({
   e2b_api_key: null,
   modal_api_key: null,
   sandbox_provider: null,
+  agent_backend: 'claude',
+  spoonbot_provider: 'anthropic',
+  spoonbot_api_key: null,
+  spoonbot_model: null,
   timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
   custom_instructions: null,
   custom_providers: null,
@@ -103,6 +114,10 @@ const TAB_FIELDS: Record<TabKey, (keyof UserSettings)[]> = {
     'github_personal_access_token',
     'e2b_api_key',
     'modal_api_key',
+    'agent_backend',
+    'spoonbot_provider',
+    'spoonbot_api_key',
+    'spoonbot_model',
     'timezone',
     // Note: sandbox_provider, auto_compact_disabled, and attribution_disabled are
     // excluded because they are auto-saved immediately and shouldn't trigger the
@@ -200,6 +215,10 @@ const SettingsPage: React.FC = () => {
         'e2b_api_key',
         'modal_api_key',
         'sandbox_provider',
+        'agent_backend',
+        'spoonbot_provider',
+        'spoonbot_api_key',
+        'spoonbot_model',
         'timezone',
         'custom_instructions',
         'custom_providers',
@@ -399,6 +418,7 @@ const SettingsPage: React.FC = () => {
     github_personal_access_token: false,
     e2b_api_key: false,
     modal_api_key: false,
+    spoonbot_api_key: false,
   });
 
   const hasUnsavedChanges = useMemo(() => {
@@ -478,6 +498,22 @@ const SettingsPage: React.FC = () => {
 
   const handleSandboxProviderChange = (provider: SandboxProviderType) => {
     persistSettings((prev) => ({ ...prev, sandbox_provider: provider }));
+  };
+
+  const handleAgentBackendChange = (backend: AgentBackendType) => {
+    handleInputChange('agent_backend', backend);
+  };
+
+  const handleSpoonbotProviderChange = (provider: SpoonbotProviderType) => {
+    handleInputChange('spoonbot_provider', provider);
+  };
+
+  const handleSpoonbotApiKeyChange = (apiKey: string) => {
+    handleInputChange('spoonbot_api_key', apiKey);
+  };
+
+  const handleSpoonbotModelChange = (model: string) => {
+    handleInputChange('spoonbot_model', model || null);
   };
 
   const handleTimezoneChange = (timezone: string) => {
@@ -638,6 +674,10 @@ const SettingsPage: React.FC = () => {
                     onAutoCompactDisabledChange={handleAutoCompactDisabledChange}
                     onAttributionDisabledChange={handleAttributionDisabledChange}
                     onSandboxProviderChange={handleSandboxProviderChange}
+                    onAgentBackendChange={handleAgentBackendChange}
+                    onSpoonbotProviderChange={handleSpoonbotProviderChange}
+                    onSpoonbotApiKeyChange={handleSpoonbotApiKeyChange}
+                    onSpoonbotModelChange={handleSpoonbotModelChange}
                     onTimezoneChange={handleTimezoneChange}
                   />
                 </div>

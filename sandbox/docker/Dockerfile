@@ -42,10 +42,10 @@ RUN apt-get update && apt-get install -y \
     && add-apt-repository -y ppa:deadsnakes/ppa \
     && apt-get update \
     && apt-get install -y chromium --no-install-recommends \
-    && apt-get install -y python3.11 python3.11-venv python3.11-dev \
-    && update-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.11 1 \
-    && update-alternatives --install /usr/bin/python python /usr/bin/python3.11 1 \
-    && curl -sS https://bootstrap.pypa.io/get-pip.py | python3.11 \
+    && apt-get install -y python3.12 python3.12-venv python3.12-dev \
+    && update-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.12 1 \
+    && update-alternatives --install /usr/bin/python python /usr/bin/python3.12 1 \
+    && curl -sS https://bootstrap.pypa.io/get-pip.py | python3.12 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg && \
@@ -86,7 +86,8 @@ RUN python3 -m pip install --user --upgrade pip && \
     requests \
     pydantic \
     mcp \
-    anthropic-bridge==0.1.30
+    anthropic-bridge==0.1.30 \
+    "spoon-bot @ git+https://github.com/XSpoonAi/spoon-bot.git@e8d4868"
 
 RUN OPENVSCODE_VERSION="1.105.1" && \
     ARCH=$(uname -m) && \
@@ -110,7 +111,7 @@ RUN echo 'export NVM_DIR="$HOME/.nvm"' >> ~/.bashrc && \
 RUN mkdir -p /home/user/.claude && \
     mkdir -p /home/user/.checkpoints
 
-EXPOSE 3000 3001 5000 5900 6080 8000 8080 8765 5173 4200 8888 4321 3030 5500 1234 4000
+EXPOSE 3000 3001 5000 5900 6080 8000 8080 8686 8765 5173 4200 8888 4321 3030 5500 1234 4000
 
 COPY e2b/start-vnc.sh /usr/local/bin/start-vnc.sh
 RUN sudo chmod +x /usr/local/bin/start-vnc.sh
