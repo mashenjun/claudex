@@ -161,11 +161,18 @@ class SpoonBotAgentService:
         }
         await self._active_ws.send_json(request_payload)
 
+        complete_text: str | None = None
+
         async for ws_message in self._active_ws:
             if ws_message.type == aiohttp.WSMsgType.TEXT:
                 payload = self._parse_json_object(ws_message.data)
                 if not payload:
                     continue
+
+                response_content = self._extract_response_content(payload)
+                if response_content:
+                    yield {"type": "assistant_text", "text": response_content}
+                    return
 
                 event = self._extract_gateway_event(payload)
                 if not event:
@@ -201,8 +208,12 @@ class SpoonBotAgentService:
                     )
                     raise ClaudeAgentException(message_text)
 
-                if event_type in {"agent.complete", "agent.cancelled"}:
-                    return
+                if event_type == "agent.complete":
+                    complete_text = self._extract_complete_text(data)
+                    continue
+
+                if event_type == "agent.cancelled":
+                    break
 
                 translated = self._adapter.translate(event)
                 if translated:
@@ -215,6 +226,9 @@ class SpoonBotAgentService:
                 aiohttp.WSMsgType.CLOSED,
             }:
                 raise aiohttp.ClientConnectionError("Gateway websocket disconnected")
+
+        if complete_text:
+            yield {"type": "assistant_text", "text": complete_text}
 
     @staticmethod
     def _build_gateway_message(
@@ -309,6 +323,25 @@ class SpoonBotAgentService:
         else:
             ws_base = gateway_url
         return f"{ws_base}/v1/ws?api_key={quote(api_key, safe='')}"
+
+    @staticmethod
+    def _extract_response_content(payload: dict[str, object]) -> str | None:
+        if payload.get("type") != "response":
+            return None
+        result = payload.get("result")
+        if not isinstance(result, dict):
+            return None
+        content = result.get("content")
+        if isinstance(content, str) and content.strip():
+            return content
+        return None
+
+    @staticmethod
+    def _extract_complete_text(data: dict[str, object]) -> str | None:
+        response = data.get("response")
+        if isinstance(response, str) and response.strip():
+            return response
+        return None
 
     @staticmethod
     def _parse_json_object(payload: str) -> dict[str, object] | None:

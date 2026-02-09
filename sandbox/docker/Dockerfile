@@ -59,7 +59,8 @@ RUN curl -fsSL https://get.docker.com | sh && \
     mkdir -p /etc/docker && \
     echo '{"storage-driver": "vfs"}' > /etc/docker/daemon.json
 
-RUN useradd -m -s /bin/bash -u 1000 user && \
+RUN groupadd -f docker && \
+    if ! id -u user >/dev/null 2>&1; then useradd -m -s /bin/bash -u 1000 user; fi && \
     echo "user ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers && \
     usermod -aG docker user && \
     chown -R user:user /home/user
@@ -70,7 +71,9 @@ RUN chmod +x /usr/local/bin/permission_server.py
 USER user
 WORKDIR /home/user
 
-RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash && \
+RUN curl -fsSL --retry 10 --retry-all-errors --retry-delay 2 --connect-timeout 10 --max-time 120 \
+    https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh -o /tmp/install-nvm.sh && \
+    bash /tmp/install-nvm.sh && \
     . "$NVM_DIR/nvm.sh" && \
     nvm install $NODE_VERSION && \
     nvm use $NODE_VERSION && \
@@ -87,7 +90,7 @@ RUN python3 -m pip install --user --upgrade pip && \
     pydantic \
     mcp \
     anthropic-bridge==0.1.30 \
-    "spoon-bot @ git+https://github.com/XSpoonAi/spoon-bot.git@e8d4868"
+    "spoon-bot[all] @ git+https://github.com/XSpoonAi/spoon-bot.git@e8d4868"
 
 RUN OPENVSCODE_VERSION="1.105.1" && \
     ARCH=$(uname -m) && \
@@ -111,7 +114,7 @@ RUN echo 'export NVM_DIR="$HOME/.nvm"' >> ~/.bashrc && \
 RUN mkdir -p /home/user/.claude && \
     mkdir -p /home/user/.checkpoints
 
-EXPOSE 3000 3001 5000 5900 6080 8000 8080 8686 8765 5173 4200 8888 4321 3030 5500 1234 4000
+EXPOSE 3000 3001 5000 5900 6080 8000 8080 8686 8765 5173 4200 8888 4321 3030 5500 4000
 
 COPY e2b/start-vnc.sh /usr/local/bin/start-vnc.sh
 RUN sudo chmod +x /usr/local/bin/start-vnc.sh

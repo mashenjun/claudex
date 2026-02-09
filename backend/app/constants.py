@@ -46,7 +46,6 @@ DOCKER_AVAILABLE_PORTS: Final[list[int]] = [
     4321,
     3030,
     5500,
-    1234,
     4000,
 ]
 

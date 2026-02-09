@@ -10,7 +10,8 @@ settings = get_settings()
 def build_spoonbot_gateway_api_key(sandbox_id: str) -> str:
     """Derive a stable per-sandbox API key shared by API and worker processes."""
     raw = f"{settings.SECRET_KEY}:{sandbox_id}".encode("utf-8")
-    return hashlib.sha256(raw).hexdigest()
+    key_hash = hashlib.sha256(raw).hexdigest()
+    return f"sk_live_{key_hash}"
 
 
 def provider_api_key_env_name(provider: str) -> str:
